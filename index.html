@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="Controle de propostas enviadas a clientes potenciais (mini-CRM)." />
+  <title>Controle de Propostas</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Carregando…</p>
+  </div>
+
+  <!-- ===================== LOGIN ===================== -->
+  <section id="screen-login" class="screen-login" hidden>
+    <div class="login-card">
+      <div class="brand brand-center">
+        <img src="icons/icon.svg" alt="" width="40" height="40" />
+        <h1>Controle de Propostas</h1>
+      </div>
+      <h2 id="login-title">Entrar</h2>
+      <form id="form-login" autocomplete="on">
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <input type="email" id="login-email" autocomplete="email" required placeholder="voce@email.com" />
+        </div>
+        <div class="field">
+          <label for="login-senha">Senha</label>
+          <input type="password" id="login-senha" autocomplete="current-password" required placeholder="••••••" />
+        </div>
+        <p id="login-error" class="login-error" hidden></p>
+        <button type="submit" id="btn-login" class="btn-primary btn-block">Entrar</button>
+      </form>
+      <p id="login-switch-text" class="muted login-switch"></p>
+      <p id="login-info" class="login-info" hidden></p>
+    </div>
+  </section>
+
+  <!-- ===================== APP ===================== -->
+  <header class="app-header" id="app-header" hidden>
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="26" height="26" />
+      <h1>Propostas</h1>
+    </div>
+  </header>
+
+  <main id="app" hidden>
+    <!-- ABA: PROPOSTAS -->
+    <section class="tab-panel active" id="panel-propostas">
+      <div class="toolbar">
+        <input type="search" id="busca" placeholder="Buscar por negócio ou @Instagram…" />
+        <div class="toolbar-actions">
+          <button type="button" class="btn-ghost" id="btn-toggle-view" title="Alternar visualização">▦ Kanban</button>
+          <button type="button" class="btn-primary" id="btn-nova">+ Nova</button>
+        </div>
+      </div>
+
+      <div class="chips" id="filtro-status"><!-- preenchido por JS --></div>
+
+      <div id="lista-propostas" class="lista-propostas"></div>
+      <div id="kanban" class="kanban" hidden></div>
+    </section>
+
+    <!-- ABA: FOLLOW-UPS -->
+    <section class="tab-panel" id="panel-followups">
+      <div class="card">
+        <h2>Follow-ups</h2>
+        <p class="muted">Propostas com data de próximo contato definida. Atrasadas em destaque.</p>
+      </div>
+      <div id="lista-followups" class="followups"></div>
+    </section>
+
+    <!-- ABA: RELATÓRIOS -->
+    <section class="tab-panel" id="panel-relatorios">
+      <div class="card">
+        <h2>Período</h2>
+        <p class="muted">Filtra por <strong>Data do 1º contato</strong>.</p>
+        <div class="rel-periodo">
+          <div class="field">
+            <label for="rel-de">De</label>
+            <input type="date" id="rel-de" />
+          </div>
+          <div class="field">
+            <label for="rel-ate">Até</label>
+            <input type="date" id="rel-ate" />
+          </div>
+        </div>
+        <div class="rel-presets">
+          <button type="button" class="chip" data-preset="mes">Este mês</button>
+          <button type="button" class="chip" data-preset="30">Últimos 30 dias</button>
+          <button type="button" class="chip active" data-preset="tudo">Tudo</button>
+        </div>
+        <p class="muted" id="rel-periodo-info"></p>
+      </div>
+      <div class="card">
+        <h2>Funil</h2>
+        <div id="rel-funil" class="rel-funil"></div>
+      </div>
+      <div class="card">
+        <h2>Indicadores</h2>
+        <div id="rel-indicadores" class="stats"></div>
+      </div>
+      <div class="card">
+        <h2>Exportar</h2>
+        <p class="muted">Baixa todas as propostas (respeitando o filtro atual) em planilha CSV.</p>
+        <button type="button" class="btn-ghost" id="btn-export-csv">Exportar CSV</button>
+      </div>
+    </section>
+
+    <!-- ABA: DADOS -->
+    <section class="tab-panel" id="panel-dados">
+      <div class="card">
+        <h2>Conta</h2>
+        <p id="conta-email" class="muted">—</p>
+        <button type="button" class="btn-ghost" id="btn-logout">Sair</button>
+      </div>
+      <div class="card">
+        <h2>Backup / Exportar</h2>
+        <p class="muted">Salve uma cópia de todas as propostas em arquivo <code>.json</code>.</p>
+        <button type="button" class="btn-primary" id="btn-export-json">Exportar backup (.json)</button>
+      </div>
+      <div class="card">
+        <h2>Restaurar / Importar</h2>
+        <p class="muted">Selecione um <code>.json</code> exportado. As propostas serão <strong>adicionadas</strong> à sua conta.</p>
+        <label class="btn-ghost file-label">
+          Escolher arquivo…
+          <input type="file" id="file-import" accept=".json,application/json" hidden />
+        </label>
+        <span id="import-info" class="muted"></span>
+      </div>
+      <div class="card">
+        <h2>Resumo</h2>
+        <div id="dados-stats" class="stats"></div>
+      </div>
+      <div class="card danger-zone">
+        <h2>Zona de risco</h2>
+        <p class="muted">Apaga todas as suas propostas. Faça um backup antes.</p>
+        <button type="button" class="btn-danger" id="btn-limpar">Apagar todas as propostas</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="app-nav" hidden>
+    <button class="tab active" data-tab="propostas"><span class="ico">▤</span>Propostas</button>
+    <button class="tab" data-tab="followups"><span class="ico">⏰</span>Follow-ups</button>
+    <button class="tab" data-tab="relatorios"><span class="ico">▣</span>Relatórios</button>
+    <button class="tab" data-tab="dados"><span class="ico">⛁</span>Dados</button>
+  </nav>
+
+  <!-- ===================== FORM (sheet) ===================== -->
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="form-title">Nova proposta</h2>
+        <button type="button" class="btn-icon" id="btn-fechar-form" title="Fechar">✕</button>
+      </header>
+      <form id="form-proposta" autocomplete="off">
+        <input type="hidden" id="p-id" />
+
+        <div class="field">
+          <label for="p-negocio">Negócio *</label>
+          <input type="text" id="p-negocio" required maxlength="160" placeholder="Ex.: Péla Jegue Hamburgueria" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="p-instagram">@ Instagram</label>
+            <input type="text" id="p-instagram" maxlength="120" placeholder="@perfil" />
+          </div>
+          <div class="field">
+            <label for="p-seguidores">Seguidores</label>
+            <input type="number" id="p-seguidores" min="0" step="1" inputmode="numeric" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="p-whatsapp">WhatsApp / Tel</label>
+            <input type="text" id="p-whatsapp" maxlength="40" inputmode="tel" placeholder="(00) 00000-0000" />
+          </div>
+          <div class="field">
+            <label for="p-usa">O que usa hoje</label>
+            <input type="text" id="p-usa" list="dl-usa" maxlength="120" placeholder="iFood/Apps…" />
+            <datalist id="dl-usa"></datalist>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="p-origem">Origem</label>
+            <input type="text" id="p-origem" list="dl-origem" maxlength="120" placeholder="Garimpo Instagram…" />
+            <datalist id="dl-origem"></datalist>
+          </div>
+          <div class="field">
+            <label for="p-canal">Canal</label>
+            <input type="text" id="p-canal" list="dl-canal" maxlength="120" placeholder="DM Instagram / WhatsApp…" />
+            <datalist id="dl-canal"></datalist>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="p-status">Status</label>
+            <select id="p-status"></select>
+          </div>
+          <div class="field field-check">
+            <label for="p-demo">Demo enviado</label>
+            <label class="switch">
+              <input type="checkbox" id="p-demo" />
+              <span>Sim</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="p-data-contato">Data 1º contato</label>
+            <input type="date" id="p-data-contato" />
+          </div>
+          <div class="field">
+            <label for="p-proximo">Próximo follow-up</label>
+            <input type="date" id="p-proximo" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="p-trial">Início trial</label>
+            <input type="date" id="p-trial" />
+          </div>
+          <div class="field">
+            <label for="p-pagante">Virou pagante</label>
+            <input type="date" id="p-pagante" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="p-mrr">MRR (R$)</label>
+          <input type="number" id="p-mrr" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
+        </div>
+
+        <div class="field">
+          <label for="p-obs">Observações</label>
+          <textarea id="p-obs" rows="3" maxlength="1000" placeholder="Detalhes da conversa, próximos passos…"></textarea>
+        </div>
+
+        <div class="form-actions sticky-actions">
+          <button type="submit" class="btn-primary" id="btn-salvar">Salvar</button>
+          <button type="button" class="btn-ghost" id="btn-cancelar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de confirmação -->
+  <div class="modal-backdrop" id="modal-confirm" hidden>
+    <div class="modal">
+      <p id="modal-msg"></p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="modal-cancel">Cancelar</button>
+        <button class="btn-danger" id="modal-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
